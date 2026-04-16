@@ -1,8 +1,7 @@
-version: "3.8"
-
 services:
-  app:
-    build: .
+
+  user-service:
+    build: ./UserServices
     restart: on-failure
     depends_on:
       mysql:
@@ -14,29 +13,33 @@ services:
     ports:
       - "8082:8082"
     networks:
-      - userEmailnetwork
+      - app-network
+
+  email-service:
+    build: ./EmailServices
+    restart: on-failure
+    depends_on:
+      - rabbitmq
+    ports:
+      - "8083:8083"
+    networks:
+      - app-network
+
   redis:
     image: redis:latest
-    ports:
-      - "6379:6379"
     networks:
-      - userEmailnetwork
-    healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - app-network
+
   rabbitmq:
-    image: rabbitmq:4.2.5-management
-    container_name: rabbitmq
+    image: rabbitmq:management
     ports:
       - "5672:5672"
       - "15672:15672"
     networks:
-      - userEmailnetwork
+      - app-network
+
   mysql:
     image: mysql:latest
-    container_name: userEmail-mysql
     environment:
       MYSQL_DATABASE: userEmail
       MYSQL_USER: himanshu
@@ -45,12 +48,7 @@ services:
     ports:
       - "3309:3306"
     networks:
-      - userEmailnetwork
-    healthcheck:
-      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "himanshu", "-pnewpassword123" ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - app-network
     volumes:
       - mysql-data:/var/lib/mysql
 
@@ -58,5 +56,4 @@ volumes:
   mysql-data:
 
 networks:
-  userEmailnetwork:
-    driver: bridge
+  app-network:
